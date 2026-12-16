@@ -1,0 +1,17 @@
+# Configuration des Edge Functions du projet Club Français.
+#
+# La fonction de callback reçoit les webhooks de l'opérateur Telma : la requête
+# n'embarque aucun JWT Supabase, il faut donc désactiver la vérification du JWT
+# pour cette fonction uniquement.
+[functions.payments-callback]
+verify_jwt = false
+
+# Appelée par pg_net (cron) avec la clé secrète sur l'en-tête `apikey`.
+# `verify_jwt` doit rester désactivé : les clés `sb_secret_…` ne sont pas des
+# JWT. L'authentification est faite dans la fonction (comparaison `apikey`).
+[functions.fetch-weekly-documentaries]
+verify_jwt = false
+
+# Rappels push mensuels des cotisations en espèces (à partir du 20 du mois).
+[functions.send-cotisation-reminders]
+verify_jwt = false

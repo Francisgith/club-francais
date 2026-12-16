@@ -1,0 +1,18 @@
+{
+  "deno.enable": true,
+  "deno.enablePaths": [
+    "supabase/functions"
+  ],
+  "deno.importMap":"supabase/functions/deno.json",
+  
+  "deno.unstable": [
+    "net",
+    "kv",
+    "cron"
+  ],
+  "deno.suggest.imports.hosts": {
+    "https://deno.land": true,
+    "https://esm.sh": true
+  },
+  "typescript.validate.enable": true
+}

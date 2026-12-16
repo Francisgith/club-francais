@@ -35,16 +35,4 @@ return [
         ],
     ],
 
-    'mobile_money' => [
-    'callback_token' => env('MM_CALLBACK_TOKEN'),
-    'mvola' => [
-        'base_url' => env('MVOLA_BASE_URL'),          // sandbox ou production, fourni par MVola
-        'consumer_key' => env('MVOLA_CONSUMER_KEY'),
-        'consumer_secret' => env('MVOLA_CONSUMER_SECRET'),
-        'partner_name' => env('MVOLA_PARTNER_NAME', 'Club Francais'),
-        'merchant_msisdn' => env('MVOLA_MERCHANT_MSISDN'), // numéro du club qui reçoit l'argent
-    ],
-],
-
 ];
-

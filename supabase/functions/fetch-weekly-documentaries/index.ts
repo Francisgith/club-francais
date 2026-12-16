@@ -6,6 +6,7 @@ const DOMAIN_KEYWORDS: Record<string, string> = {
   education: 'documentaire education apprentissage universite pedagogie',
   sport: 'documentaire sport athlete legende histoire sport',
   faits_divers: 'documentaire faits divers enquete police justice',
+  economique: 'documentaire economie finance marche travail entreprise',
 };
 
 // Calcul du numéro de semaine ISO (ex: "2026-W41")
@@ -18,7 +19,43 @@ function getISOWeekString(date: Date = new Date()): string {
   return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
 }
 
+// YouTube renvoie les titres échappés (ex: "l&#39;homme") : on les décode.
+function decodeHtmlEntities(text: string): string {
+  const named: Record<string, string> = {
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#39;': "'",
+    '&apos;': "'",
+  };
+  return text
+    .replace(/&(amp|lt|gt|quot|#39|apos);/g, (m) => named[m] ?? m)
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
+}
+
 Deno.serve(async (req: Request) => {
+  // --- Authentification service-to-service (cron / pg_net) -----------------
+  // `verify_jwt` est désactivé pour cette fonction (voir supabase/config.toml)
+  // car les nouvelles clés Supabase (`sb_secret_…` / `sb_publishable_…`) ne
+  // sont pas des JWT. On valide donc l'en-tête `apikey` nous-mêmes, comme le
+  // ferait Supabase avec `auth: 'publishable'` ou `auth: 'secret'`.
+  const providedKey = req.headers.get('apikey') ?? '';
+  const acceptedKeys = new Set(
+    [
+      Deno.env.get('SUPABASE_ANON_KEY'),
+      Deno.env.get('SUPABASE_PUBLISHABLE_KEY'),
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+    ].filter((k): k is string => Boolean(k))
+  );
+  if (!providedKey || !acceptedKeys.has(providedKey)) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  // -------------------------------------------------------------------------
+
   try {
     const YOUTUBE_API_KEY = Deno.env.get('YOUTUBE_API_KEY');
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
@@ -59,7 +96,7 @@ Deno.serve(async (req: Request) => {
       if (d.youtube_video_id) usedVideoIds.add(d.youtube_video_id);
     });
 
-    const domains = ['politique', 'environnement', 'education', 'sport', 'faits_divers'];
+    const domains = ['politique', 'environnement', 'education', 'sport', 'faits_divers', 'economique'];
     const results = [];
 
     for (const domaine of domains) {
@@ -117,12 +154,12 @@ Deno.serve(async (req: Request) => {
               // Vidéo valide trouvée !
               selectedDoc = {
                 domaine,
-                titre: item.snippet.title,
+                titre: decodeHtmlEntities(item.snippet.title),
                 lien: `https://www.youtube.com/watch?v=${videoId}`,
                 miniature: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.default?.url,
                 semaine: currentWeek,
                 youtube_video_id: videoId,
-                channel_name: allowedChannelsMap.get(channelId) || item.snippet.channelTitle,
+                channel_name: decodeHtmlEntities(allowedChannelsMap.get(channelId) || item.snippet.channelTitle),
               };
 
               usedVideoIds.add(videoId);
